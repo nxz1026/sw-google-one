@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google 日历镜像 · 授课日程中心</title>
+  <script src="./static/vendor/fullcalendar.min.js"></script>
+  <script src="./static/vendor/zh-cn.global.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --surface: #ffffff;
+      --border: #e1e5ee;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      display: inline-block;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: var(--primary);
+      border: 1px solid #d2e3fc;
+    }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    button:hover { background: #f1f5f9; }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-danger {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      padding: 16px 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 10px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cal-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .cal-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .tz-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 5px 0;
+      border-bottom: 1px dashed var(--border);
+    }
+    .tz-row:last-child { border-bottom: none; }
+    .tz-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+    #calendar-wrap { min-height: 75vh; }
+    .setup-box {
+      max-width: 680px;
+      margin: 32px auto;
+    }
+    .setup-box h2 { margin-top: 0; font-size: 20px; }
+    .setup-steps {
+      font-size: 13px;
+      line-height: 1.7;
+      color: #374151;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .setup-steps code {
+      background: #e5e7eb;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 520px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.18);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .modal-header h3 { margin: 0; font-size: 17px; }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      gap: 8px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #111827;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .hidden { display: none !important; }
+    .ai-bar {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .ai-bar-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .ai-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .ai-form input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .ai-reply {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f0f7ff;
+      border: 1px solid #cce0ff;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .ai-reply.err {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>Google 日历镜像</span>
+      <span id="account-badge" class="badge hidden"></span>
+    </div>
+    <div class="header-actions">
+      <button id="btn-new" class="btn-primary hidden">+ 新建日程</button>
+      <button id="btn-refresh" class="hidden">刷新</button>
+      <button id="btn-disconnect" class="hidden">切换/断开账号</button>
+    </div>
+  </header>
+
+  <main id="setup-view" class="setup-box card hidden">
+    <h2>连接你的 Google 日历</h2>
+    <div class="setup-steps">
+      <strong>首次配置说明（只需一次，之后自动刷新 Token）：</strong><br />
+      1. 在 <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console</a> 创建一个项目并启用 <b>Google Calendar API</b>。<br />
+      2. 在「OAuth 同意屏幕」中添加你的 Google 账号为测试用户（或发布为内部/外部应用）。<br />
+      3. 创建「OAuth 客户端 ID」（类型选 <b>Web 应用</b>），将下方回调地址添加到「已获授权的重定向 URI」：<br />
+      <code id="redirect-uri-display">加载中...</code>
+      <button type="button" id="btn-copy-uri" style="padding:2px 8px;font-size:11px;margin-left:6px;">复制</button>
+    </div>
+    <div class="field">
+      <label>Client ID</label>
+      <input id="oauth-client-id" type="text" placeholder="xxxx.apps.googleusercontent.com" />
+    </div>
+    <div class="field">
+      <label>Client Secret</label>
+      <input id="oauth-client-secret" type="password" placeholder="GOCSPX-..." />
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:14px;">
+      <button id="btn-oauth-connect" class="btn-primary">保存并前往 Google 授权</button>
+      <button id="btn-oauth-reuse" class="hidden">使用已保存凭据直接授权</button>
+    </div>
+    <p id="setup-error" style="color:var(--danger);font-size:13px;margin-top:10px;"></p>
+  </main>
+
+  <div id="app-view" class="layout hidden">
+    <aside class="sidebar">
+      <div class="card">
+        <div class="section-title">我的日历</div>
+        <div id="calendar-list">加载中...</div>
+      </div>
+      <div class="card">
+        <div class="section-title">授课常驻时区参考</div>
+        <div id="tz-clock-list"></div>
+      </div>
+    </aside>
+    <section class="card" id="calendar-wrap">
+      <div id="calendar"></div>
+      <div class="ai-bar">
+        <div class="ai-bar-title">✨ AI 日程助手（自然语言直接更新 Google 日历）</div>
+        <form id="ai-form" class="ai-form">
+          <input id="ai-input" type="text" placeholder="例如：明天下午2点到4点在东京大学讲AI / 把后天新加坡的课改到周五上午10点 / 下周有什么课？" />
+          <button type="submit" id="ai-submit" class="btn-primary">AI 执行</button>
+          <button type="button" id="ai-clear" class="hidden" title="清空当前多轮对话记忆">清空记忆</button>
+        </form>
+        <div id="ai-reply" class="ai-reply hidden"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Event Modal -->
+  <div id="event-modal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">新建日程</h3>
+        <button type="button" id="modal-close">✕</button>
+      </div>
+      <form id="event-form">
+        <input type="hidden" id="ev-id" />
+        <input type="hidden" id="ev-orig-cal" />
+        <div class="field">
+          <label>日程标题 *</label>
+          <input id="ev-summary" type="text" required placeholder="例如：新加坡国立大学 AI 讲座" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>所属日历</label>
+            <select id="ev-calendar"></select>
+          </div>
+          <div class="field">
+            <label>授课/活动时区</label>
+            <select id="ev-timezone">
+              <option value="Asia/Shanghai">中国 · 北京/上海 (UTC+8)</option>
+              <option value="Asia/Singapore">新加坡 (UTC+8)</option>
+              <option value="Asia/Tokyo">日本 · 东京 (UTC+9)</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="display:flex;align-items:center;gap:8px;">
+          <input id="ev-allday" type="checkbox" style="width:auto;" />
+          <label for="ev-allday" style="margin:0;">全天日程</label>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>开始时间</label>
+            <input id="ev-start" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label>结束时间</label>
+            <input id="ev-end" type="datetime-local" required />
+          </div>
+        </div>
+        <div class="field">
+          <label>地点</label>
+          <input id="ev-location" type="text" placeholder="教室 / 酒店 / 线上链接" />
+        </div>
+        <div class="field">
+          <label>备注</label>
+          <textarea id="ev-desc" rows="3" placeholder="课程大纲、联系人等"></textarea>
+        </div>
+        <div class="modal-footer">
+          <div>
+            <button type="button" id="btn-delete-ev" class="btn-danger hidden">删除日程</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btn-cancel-ev">取消</button>
+            <button type="submit" class="btn-primary">保存</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TZ_LIST = [
+      { label: "当地(浏览器)", tz: Intl.DateTimeFormat().resolvedOptions().timeZone },
+      { label: "中国 (北京)", tz: "Asia/Shanghai" },
+      { label: "新加坡", tz: "Asia/Singapore" },
+      { label: "日本 (东京)", tz: "Asia/Tokyo" },
+    ];
+
+    let calendarInstance = null;
+    let allCalendars = [];
+    let selectedCalIds = new Set();
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (!res.ok) {
+        let detail = await res.text();
+        try { detail = JSON.parse(detail).detail || detail; } catch {}
+        throw new Error(detail || `HTTP ${res.status}`);
+      }
+      return res.json();
+    }
+
+    function updateClocks() {
+      const wrap = document.getElementById("tz-clock-list");
+      const now = new Date();
+      wrap.innerHTML = TZ_LIST.map((item) => {
+        const str = new Intl.DateTimeFormat("zh-CN", {
+          timeZone: item.tz,
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(now);
+        return `<div class="tz-row"><span>${item.label}</span><span class="tz-time">${str}</span></div>`;
+      }).join("");
+    }
+    setInterval(updateClocks, 15000);
+
+    function toLocalInputValue(dateObj, allDay) {
+      const pad = (n) => String(n).padStart(2, "0");
+      const y = dateObj.getFullYear();
+      const m = pad(dateObj.getMonth() + 1);
+      const d = pad(dateObj.getDate());
+      if (allDay) return `${y}-${m}-${d}`;
+      const hh = pad(dateObj.getHours());
+      const mm = pad(dateObj.getMinutes());
+      return `${y}-${m}-${d}T${hh}:${mm}`;
+    }
+
+    function formatIsoWithOffset(localStr, allDay) {
+      if (allDay) return localStr.slice(0, 10);
+      // Append seconds if missing; send without forcing Z so Google uses body.timeZone
+      return localStr.length === 16 ? `${localStr}:00` : localStr;
+    }
+
+    async function initApp() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("auth_error")) {
+        document.getElementById("setup-error").textContent = "授权失败: " + params.get("auth_error");
+      }
+      if (params.get("auth_ok")) {
+        history.replaceState({}, "", window.location.pathname);
+        showToast("Google 日历授权成功！");
+      }
+
+      const status = await apiFetch("./api/status");
+      document.getElementById("redirect-uri-display").textContent = status.redirect_uri;
+
+      if (!status.connected) {
+        document.getElementById("setup-view").classList.remove("hidden");
+        document.getElementById("app-view").classList.add("hidden");
+        if (status.has_client_config) {
+          document.getElementById("btn-oauth-reuse").classList.remove("hidden");
+        }
+        return;
+      }
+
+      document.getElementById("setup-view").classList.add("hidden");
+      document.getElementById("app-view").classList.remove("hidden");
+      document.getElementById("btn-new").classList.remove("hidden");
+      document.getElementById("btn-refresh").classList.remove("hidden");
+      document.getElementById("btn-disconnect").classList.remove("hidden");
+      if (status.email) {
+        const badge = document.getElementById("account-badge");
+        badge.textContent = status.email;
+        badge.classList.remove("hidden");
+      }
+
+      updateClocks();
+      await loadCalendars();
+      initFullCalendar();
+    }
+
+    async function loadCalendars() {
+      const data = await apiFetch("./api/calendars");
+      allCalendars = data.calendars || [];
+      if (selectedCalIds.size === 0) {
+        allCalendars.forEach((c) => {
+          if (c.primary || allCalendars.length <= 3) selectedCalIds.add(c.id);
+        });
+        if (selectedCalIds.size === 0 && allCalendars[0]) selectedCalIds.add(allCalendars[0].id);
+      }
+
+      const listEl = document.getElementById("calendar-list");
+      listEl.innerHTML = "";
+      allCalendars.forEach((cal) => {
+        const label = document.createElement("label");
+        label.className = "cal-item";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selectedCalIds.has(cal.id);
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedCalIds.add(cal.id);
+          else selectedCalIds.delete(cal.id);
+          calendarInstance && calendarInstance.refetchEvents();
+        });
+        const dot = document.createElement("span");
+        dot.className = "cal-color";
+        dot.style.background = cal.backgroundColor || "#1a73e8";
+        const txt = document.createElement("span");
+        txt.textContent = cal.summary + (cal.primary ? " (主)" : "");
+        label.append(cb, dot, txt);
+        listEl.appendChild(label);
+      });
+
+      const selectEl = document.getElementById("ev-calendar");
+      selectEl.innerHTML = "";
+      allCalendars
+        .filter((c) => c.accessRole === "owner" || c.accessRole === "writer")
+        .forEach((cal) => {
+          const opt = document.createElement("option");
+          opt.value = cal.id;
+          opt.textContent = cal.summary;
+          if (cal.primary) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+    }
+
+    function initFullCalendar() {
+      const el = document.getElementById("calendar");
+      calendarInstance = new FullCalendar.Calendar(el, {
+        locale: "zh-cn",
+        initialView: window.innerWidth < 700 ? "listWeek" : "dayGridMonth",
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek",
+        },
+        height: "auto",
+        navLinks: true,
+        editable: true,
+        selectable: true,
+        dayMaxEvents: true,
+        events: async (info, successCallback, failureCallback) => {
+          try {
+            const ids = Array.from(selectedCalIds).join(",");
+            if (!ids) return successCallback([]);
+            const url = `./api/events?start=${encodeURIComponent(info.startStr)}&end=${encodeURIComponent(info.endStr)}&calendar_ids=${encodeURIComponent(ids)}`;
+            const evs = await apiFetch(url);
+            successCallback(evs);
+          } catch (err) {
+            showToast("加载日程失败: " + err.message);
+            failureCallback(err);
+          }
+        },
+        select: (info) => {
+          openModalForCreate(info.start, info.end, info.allDay);
+        },
+        eventClick: (info) => {
+          openModalForEdit(info.event);
+        },
+        eventDrop: async (info) => {
+          await handleDragOrResize(info);
+        },
+        eventResize: async (info) => {
+          await handleDragOrResize(info);
+        },
+      });
+      calendarInstance.render();
+    }
+
+    async function handleDragOrResize(info) {
+      const ev = info.event;
+      const calId = ev.extendedProps.calendarId || "primary";
+      const allDay = ev.allDay;
+      const startDate = ev.start;
+      const endDate = ev.end || new Date(startDate.getTime() + (allDay ? 86400000 : 3600000));
+      try {
+        await apiFetch(`./api/events/${encodeURIComponent(calId)}/${encodeURIComponent(ev.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            allDay,
+            start: allDay ? toLocalInputValue(startDate, true) : startDate.toISOString(),
+            end: allDay ? toLocalInputValue(endDate, true) : endDate.toISOString(),
+            timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          }),
+        });
+        showToast("已同步时间变更");
+      } catch (err) {
+        info.revert();
+        showToast("更新失败: " + err.message);
+      }
+    }
+
+    function setAllDayInputs(allDay) {
+      const s = document.getElementById("ev-start");
+      const e = document.getElementById("ev-end");
+      const curS = s.value;
+      const curE = e.value;
+      s.type = allDay ? "date" : "datetime-local";
+      e.type = allDay ? "date" : "datetime-local";
+      if (allDay) {
+        if (curS) s.value = curS.slice(0, 10);
+        if (curE) e.value = curE.slice(0, 10);
+      } else {
+        if (curS && curS.length === 10) s.value = `${curS}T09:00`;
+        if (curE && curE.length === 10) e.value = `${curE}T10:00`;
+      }
+    }
+
+    document.getElementById("ev-allday").addEventListener("change", (e) => {
+      setAllDayInputs(e.target.checked);
+    });
+
+    function openModalForCreate(startDate, endDate, allDay = false) {
+      document.getElementById("modal-title").textContent = "新建日程";
+      document.getElementById("ev-id").value = "";
+      document.getElementById("ev-orig-cal").value = "";
+      document.getElementById("ev-summary").value = "";
+      document.getElementById("ev-location").value = "";
+      document.getElementById("ev-desc").value = "";
+      document.getElementById("ev-calendar").disabled = false;
+      document.getElementById("btn-delete-ev").classList.add("hidden");
+
+      document.getElementById("ev-allday").checked = allDay;
+      setAllDayInputs(allDay);
+      const s = startDate || new Date();
+      const e = endDate || new Date(s.getTime() + (allDay ? 86400000 : 3600000));
+      document.getElementById("ev-start").value = toLocalInputValue(s, allDay);
+      document.getElementById("ev-end").value = toLocalInputValue(e, allDay);
+      document.getElementById("event-modal").classList.add("open");
+    }
+
+    function openModalForEdit(ev) {
+      document.getElementById("modal-title").textContent = "编辑日程";
+      document.getElementById("ev-id").value = ev.id;
+      const calId = ev.extendedProps.calendarId || "primary";
+      document.getElementById("ev-orig-cal").value = calId;
+      document.getElementById("ev-calendar").value = calId;
+      document.getElementById("ev-calendar").disabled = true;
+      document.getElementById("ev-summary").value = ev.title || "";
+      document.getElementById("ev-location").value = ev.extendedProps.location || "";
+      document.getElementById("ev-desc").value = ev.extendedProps.description || "";
+      if (ev.extendedProps.startTimeZone) {
+        const tzSel = document.getElementById("ev-timezone");
+        if ([...tzSel.options].some((o) => o.value === ev.extendedProps.startTimeZone)) {
+          tzSel.value = ev.extendedProps.startTimeZone;
+        }
+      }
+
+      const allDay = ev.allDay;
+      document.getElementById("ev-allday").checked = allDay;
+      setAllDayInputs(allDay);
+      const s = ev.start;
+      const e = ev.end || new Date(s.getTime() + (allDay ? 86400000 : 3600000));
+      document.getElementById("ev-start").value = toLocalInputValue(s, allDay);
+      document.getElementById("ev-end").value = toLocalInputValue(e, allDay);
+      document.getElementById("btn-delete-ev").classList.remove("hidden");
+      document.getElementById("event-modal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("event-modal").classList.remove("open");
+    }
+    document.getElementById("modal-close").onclick = closeModal;
+    document.getElementById("btn-cancel-ev").onclick = closeModal;
+
+    document.getElementById("event-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const evId = document.getElementById("ev-id").value;
+      const allDay = document.getElementById("ev-allday").checked;
+      const tz = document.getElementById("ev-timezone").value;
+      const payload = {
+        summary: document.getElementById("ev-summary").value.trim(),
+        allDay,
+        start: formatIsoWithOffset(document.getElementById("ev-start").value, allDay),
+        end: formatIsoWithOffset(document.getElementById("ev-end").value, allDay),
+        timeZone: tz,
+        location: document.getElementById("ev-location").value.trim(),
+        description: document.getElementById("ev-desc").value.trim(),
+      };
+      try {
+        if (evId) {
+          const calId = document.getElementById("ev-orig-cal").value;
+          await apiFetch(`./api/events/${encodeURIComponent(calId)}/${encodeURIComponent(evId)}`, {
+            method: "PATCH",
+            body: JSON.stringify(payload),
+          });
+          showToast("日程已更新");
+        } else {
+          payload.calendarId = document.getElementById("ev-calendar").value || "primary";
+          await apiFetch("./api/events", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          showToast("日程已创建");
+        }
+        closeModal();
+        calendarInstance.refetchEvents();
+      } catch (err) {
+        showToast("保存失败: " + err.message);
+      }
+    });
+
+    document.getElementById("btn-delete-ev").addEventListener("click", async () => {
+      const evId = document.getElementById("ev-id").value;
+      const calId = document.getElementById("ev-orig-cal").value;
+      if (!evId || !confirm("确定要删除这个日程吗？")) return;
+      try {
+        await apiFetch(`./api/events/${encodeURIComponent(calId)}/${encodeURIComponent(evId)}`, {
+          method: "DELETE",
+        });
+        showToast("已删除");
+        closeModal();
+        calendarInstance.refetchEvents();
+      } catch (err) {
+        showToast("删除失败: " + err.message);
+      }
+    });
+
+    document.getElementById("btn-new").onclick = () => openModalForCreate(new Date(), null, false);
+    document.getElementById("btn-refresh").onclick = () => {
+      calendarInstance && calendarInstance.refetchEvents();
+      showToast("已刷新");
+    };
+    document.getElementById("btn-disconnect").onclick = async () => {
+      if (!confirm("确定要断开当前 Google 账号连接吗？")) return;
+      await apiFetch("./api/oauth/disconnect", { method: "POST", body: JSON.stringify({ clear_client: false }) });
+      location.reload();
+    };
+    document.getElementById("btn-copy-uri").onclick = () => {
+      const uri = document.getElementById("redirect-uri-display").textContent;
+      navigator.clipboard.writeText(uri).then(() => showToast("已复制回调地址"));
+    };
+    document.getElementById("btn-oauth-connect").onclick = async () => {
+      const client_id = document.getElementById("oauth-client-id").value.trim();
+      const client_secret = document.getElementById("oauth-client-secret").value.trim();
+      const redirect_uri = document.getElementById("redirect-uri-display").textContent.trim();
+      try {
+        const res = await apiFetch("./api/oauth/config", {
+          method: "POST",
+          body: JSON.stringify({ client_id, client_secret, redirect_uri }),
+        });
+        window.location.href = res.auth_url;
+      } catch (err) {
+        document.getElementById("setup-error").textContent = err.message;
+      }
+    };
+    document.getElementById("btn-oauth-reuse").onclick = async () => {
+      try {
+        const res = await apiFetch("./api/oauth/start");
+        window.location.href = res.auth_url;
+      } catch (err) {
+        document.getElementById("setup-error").textContent = err.message;
+      }
+    };
+
+    let aiHistory = [];
+    document.getElementById("ai-clear").addEventListener("click", () => {
+      aiHistory = [];
+      document.getElementById("ai-clear").classList.add("hidden");
+      document.getElementById("ai-reply").classList.add("hidden");
+      showToast("已清空对话记忆");
+    });
+
+    document.getElementById("ai-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const inputEl = document.getElementById("ai-input");
+      const btnEl = document.getElementById("ai-submit");
+      const replyEl = document.getElementById("ai-reply");
+      const prompt = inputEl.value.trim();
+      if (!prompt) return;
+
+      btnEl.disabled = true;
+      btnEl.textContent = "解析执行中...";
+      replyEl.classList.remove("hidden", "err");
+      replyEl.textContent = "正在调用本机 LLM 解析并同步 Google 日历...";
+
+      try {
+        const res = await apiFetch("./api/ai/command", {
+          method: "POST",
+          body: JSON.stringify({
+            prompt,
+            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai",
+            calendar_ids: Array.from(selectedCalIds),
+            history: aiHistory.slice(-10),
+          }),
+        });
+        const replyText = res.reply || "已完成";
+        replyEl.textContent = replyText;
+        aiHistory.push({ role: "user", content: prompt });
+        aiHistory.push({ role: "assistant", content: replyText });
+        if (aiHistory.length > 12) aiHistory = aiHistory.slice(-12);
+        document.getElementById("ai-clear").classList.remove("hidden");
+        if (res.mutated && calendarInstance) {
+          calendarInstance.refetchEvents();
+          inputEl.value = "";
+          showToast("日历已更新");
+        }
+      } catch (err) {
+        replyEl.classList.add("err");
+        replyEl.textContent = "执行失败: " + err.message;
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "AI 执行";
+      }
+    });
+
+    initApp().catch((err) => showToast("初始化失败: " + err.message));
+  </script>
+</body>
+</html>

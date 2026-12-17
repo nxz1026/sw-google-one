@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Notebook 控制台 · Drive 联动</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --danger: #dc2626;
+      --ok: #16a34a;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.danger { color: var(--danger); }
+    .btn.sm { padding: 4px 9px; font-size: 12px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .banner {
+      margin: 14px 20px 0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+    .banner.show { display: flex; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 320px 1fr 400px;
+      gap: 16px;
+      padding: 16px 20px 24px;
+      min-height: calc(100vh - 64px);
+    }
+    @media (max-width: 1120px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 460px;
+    }
+    .panel-hd {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .panel-body {
+      padding: 12px 14px;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; }
+    input[type="text"], input[type="search"], textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    textarea {
+      flex: 1;
+      min-height: 260px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    .list { display: flex; flex-direction: column; gap: 6px; }
+    .item {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .item:hover { background: #f8fafc; }
+    .item.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .item-main { min-width: 0; flex: 1; }
+    .item-title {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+      z-index: 999;
+      max-width: 380px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>📓 Google Notebook 控制台</span>
+      <span class="badge" id="status-badge">检查授权中…</span>
+    </div>
+    <div class="nav-actions">
+      <a class="btn" href="/calendar/">📅 日历</a>
+      <a class="btn" href="https://notebooklm.google.com/" target="_blank" rel="noopener">打开原版 NotebookLM ↗</a>
+      <button class="btn" id="btn-reauth" onclick="startOAuth()">🔑 授权/切换账号</button>
+    </div>
+  </header>
+
+  <div class="banner" id="reauth-banner">
+    <div>
+      <strong>需要补充授权：</strong>当前 Google Token 尚无 <code>notebook</code> 或 <code>drive.readonly</code> 权限，请点击右侧按钮重新授权（项目：<code>nd0104</code>）。
+    </div>
+    <button class="btn primary" onclick="startOAuth()">立即一键授权</button>
+  </div>
+
+  <div class="grid">
+    <!-- 左栏：官方笔记本 + 来源 -->
+    <section class="panel">
+      <div class="panel-hd">
+        <span>📚 我的 Google Notebooks</span>
+        <button class="btn sm" onclick="loadNotebooks()">刷新</button>
+      </div>
+      <div class="panel-body">
+        <div class="row">
+          <input type="text" id="new-nb-title" placeholder="输入新笔记本标题…" />
+          <button class="btn primary sm" onclick="createNotebook()">新建</button>
+        </div>
+        <div class="list" id="nb-list">
+          <div class="muted">加载中…</div>
+        </div>
+
+        <div class="section-label">当前笔记本资料来源</div>
+        <div class="row">
+          <input type="text" id="web-url" placeholder="粘贴网页 URL 导入当前笔记本…" />
+          <button class="btn sm" onclick="importWeb()">导入</button>
+        </div>
+        <div class="list" id="nb-sources">
+          <div class="muted">请先选择一个笔记本</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中栏：Google Drive 资料库 -->
+    <section class="panel">
+      <div class="panel-hd">
+        <span>🗂️ Google Drive 资料</span>
+        <button class="btn primary sm" id="btn-import-drive" onclick="importSelectedDrive()" disabled>
+          导入选中到笔记本
+        </button>
+      </div>
+      <div class="panel-body">
+        <div class="row">
+          <input type="search" id="drive-q" placeholder="搜索 Drive 文件名（回车搜索）…" onkeydown="if(event.key==='Enter')loadDrive(true)" />
+          <button class="btn sm" onclick="loadDrive(true)">搜索</button>
+        </div>
+        <div class="list" id="drive-list">
+          <div class="muted">加载中…</div>
+        </div>
+        <button class="btn sm" id="btn-drive-more" style="display:none;align-self:center;" onclick="loadDrive(false)">
+          加载更多
+        </button>
+      </div>
+    </section>
+
+    <!-- 右栏：轻量编辑区 -->
+    <section class="panel">
+      <div class="panel-hd">
+        <span>✏️ 笔记 / 方案草稿编辑</span>
+        <div class="row">
+          <button class="btn sm" onclick="newDraft()">新建草稿</button>
+          <button class="btn sm" onclick="saveDraft()">保存草稿</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="row">
+          <select id="draft-select" onchange="selectDraft(this.value)">
+            <option value="">-- 选择已存草稿或新建 --</option>
+          </select>
+          <button class="btn sm danger" onclick="deleteCurrentDraft()">删</button>
+        </div>
+        <input type="text" id="draft-title" placeholder="笔记标题（推送到 Notebook 时作为来源名称）" />
+        <textarea id="draft-content" placeholder="在这里编写项目梳理、活动方案或会议纪要，支持直接推送到 Google Notebook（手机 App 同步可见）…"></textarea>
+        <div class="row" style="justify-content: space-between;">
+          <span class="muted" id="draft-hint">未保存</span>
+          <button class="btn primary" onclick="pushDraftToNotebook()">📤 推送到当前 Notebook</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentNbId = "";
+    let driveNextToken = "";
+    let driveFiles = [];
+    let selectedDriveIds = new Set();
+    let drafts = [];
+    let currentDraftId = "";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function api(path, opts = {}) {
+      const resp = await fetch(path, {
+        headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+        ...opts,
+      });
+      const text = await resp.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { detail: text }; }
+      if (!resp.ok) {
+        throw new Error(data.detail || `HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
+    async function checkStatus() {
+      try {
+        const st = await api("api/status");
+        const badge = document.getElementById("status-badge");
+        const banner = document.getElementById("reauth-banner");
+        if (st.connected) {
+          badge.textContent = `${st.email || "已连接"} · 项目 ${st.gcp_project_id}`;
+        } else {
+          badge.textContent = "未连接 Google 账号";
+        }
+        if (!st.connected || st.needs_reauth) {
+          banner.classList.add("show");
+        } else {
+          banner.classList.remove("show");
+          await Promise.all([loadNotebooks(), loadDrive(true)]);
+        }
+      } catch (e) {
+        showToast("状态检查失败：" + e.message);
+      }
+    }
+
+    async function startOAuth() {
+      try {
+        const res = await api("api/oauth/start");
+        window.location.href = res.auth_url;
+      } catch (e) {
+        showToast("发起授权失败：" + e.message);
+      }
+    }
+
+    async function loadNotebooks() {
+      const list = document.getElementById("nb-list");
+      list.innerHTML = `<div class="muted">加载中…</div>`;
+      try {
+        const res = await api("api/notebooks");
+        const items = res.notebooks || [];
+        if (!items.length) {
+          list.innerHTML = `<div class="muted">暂无笔记本，请在上方新建。</div>`;
+          return;
+        }
+        list.innerHTML = items.map(nb => `
+          <div class="item ${nb.id === currentNbId ? "active" : ""}" onclick="selectNotebook('${esc(nb.id)}')">
+            <div class="item-main">
+              <div class="item-title">${esc(nb.title || nb.id)}</div>
+              <div class="item-sub">${esc(nb.id)}</div>
+            </div>
+            <button class="btn sm danger" onclick="event.stopPropagation();deleteNotebook('${esc(nb.id)}','${esc(nb.title || nb.id)}')">删</button>
+          </div>
+        `).join("");
+        if (!currentNbId && items[0]) {
+          selectNotebook(items[0].id);
+        }
+      } catch (e) {
+        list.innerHTML = `<div class="muted">加载失败：${esc(e.message)}</div>`;
+      }
+    }
+
+    async function selectNotebook(id) {
+      currentNbId = id;
+      document.querySelectorAll("#nb-list .item").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("onclick")?.includes(`'${id}'`));
+      });
+      const srcBox = document.getElementById("nb-sources");
+      srcBox.innerHTML = `<div class="muted">加载来源中…</div>`;
+      try {
+        const res = await api(`api/notebooks/${encodeURIComponent(id)}`);
+        const sources = (res.notebook && res.notebook.sources) || [];
+        if (!sources.length) {
+          srcBox.innerHTML = `<div class="muted">该笔记本暂无资料来源。</div>`;
+        } else {
+          srcBox.innerHTML = sources.map(s => `
+            <div class="item" style="cursor:default;">
+              <div class="item-main">
+                <div class="item-title">${esc(s.title || s.sourceName || s.name || "未命名来源")}</div>
+                <div class="item-sub">${esc(s.metadata?.sourceType || s.name || "")}</div>
+              </div>
+            </div>
+          `).join("");
+        }
+      } catch (e) {
+        srcBox.innerHTML = `<div class="muted">读取来源失败：${esc(e.message)}</div>`;
+      }
+      updateImportBtn();
+    }
+
+    async function createNotebook() {
+      const input = document.getElementById("new-nb-title");
+      const title = input.value.trim();
+      if (!title) return showToast("请输入笔记本标题");
+      try {
+        const res = await api("api/notebooks", {
+          method: "POST",
+          body: JSON.stringify({ title }),
+        });
+        input.value = "";
+        showToast("已创建笔记本：" + title);
+        currentNbId = res.notebook?.id || "";
+        await loadNotebooks();
+      } catch (e) {
+        showToast("创建失败：" + e.message);
+      }
+    }
+
+    async function deleteNotebook(id, title) {
+      if (!confirm(`确定删除笔记本「${title}」吗？`)) return;
+      try {
+        await api(`api/notebooks/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (currentNbId === id) currentNbId = "";
+        showToast("已删除笔记本");
+        await loadNotebooks();
+      } catch (e) {
+        showToast("删除失败：" + e.message);
+      }
+    }
+
+    async function importWeb() {
+      if (!currentNbId) return showToast("请先选择一个笔记本");
+      const input = document.getElementById("web-url");
+      const url = input.value.trim();
+      if (!url) return showToast("请输入网页 URL");
+      try {
+        await api(`api/notebooks/${encodeURIComponent(currentNbId)}/sources/web`, {
+          method: "POST",
+          body: JSON.stringify({ url }),
+        });
+        input.value = "";
+        showToast("已导入网页来源");
+        await selectNotebook(currentNbId);
+      } catch (e) {
+        showToast("导入失败：" + e.message);
+      }
+    }
+
+    async function loadDrive(reset) {
+      const list = document.getElementById("drive-list");
+      const q = document.getElementById("drive-q").value.trim();
+      if (reset) {
+        driveNextToken = "";
+        driveFiles = [];
+        selectedDriveIds.clear();
+        list.innerHTML = `<div class="muted">加载 Drive 文件中…</div>`;
+      }
+      try {
+        const params = new URLSearchParams({ q });
+        if (!reset && driveNextToken) params.set("page_token", driveNextToken);
+        const res = await api(`api/drive/files?${params.toString()}`);
+        driveFiles = reset ? (res.files || []) : driveFiles.concat(res.files || []);
+        driveNextToken = res.nextPageToken || "";
+        renderDriveList();
+      } catch (e) {
+        list.innerHTML = `<div class="muted">加载 Drive 失败：${esc(e.message)}</div>`;
+      }
+    }
+
+    function renderDriveList() {
+      const list = document.getElementById("drive-list");
+      const moreBtn = document.getElementById("btn-drive-more");
+      moreBtn.style.display = driveNextToken ? "inline-flex" : "none";
+      if (!driveFiles.length) {
+        list.innerHTML = `<div class="muted">未找到匹配的 Drive 文件。</div>`;
+        updateImportBtn();
+        return;
+      }
+      list.innerHTML = driveFiles.map(f => {
+        const checked = selectedDriveIds.has(f.id) ? "checked" : "";
+        const mtime = (f.modifiedTime || "").slice(0, 10);
+        return `
+          <label class="item">
+            <input type="checkbox" ${checked} onchange="toggleDriveFile('${esc(f.id)}', this.checked)" />
+            <div class="item-main">
+              <div class="item-title">${esc(f.name)}</div>
+              <div class="item-sub">${esc(f.mimeType)} · ${esc(mtime)}</div>
+            </div>
+            ${f.webViewLink ? `<a class="btn sm" href="${esc(f.webViewLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">查看</a>` : ""}
+          </label>
+        `;
+      }).join("");
+      updateImportBtn();
+    }
+
+    function toggleDriveFile(id, checked) {
+      if (checked) selectedDriveIds.add(id);
+      else selectedDriveIds.delete(id);
+      updateImportBtn();
+    }
+
+    function updateImportBtn() {
+      const btn = document.getElementById("btn-import-drive");
+      btn.disabled = !(currentNbId && selectedDriveIds.size > 0);
+      btn.textContent = selectedDriveIds.size > 0
+        ? `导入选中 (${selectedDriveIds.size}) 到笔记本`
+        : "导入选中到笔记本";
+    }
+
+    async function importSelectedDrive() {
+      if (!currentNbId || !selectedDriveIds.size) return;
+      const files = driveFiles
+        .filter(f => selectedDriveIds.has(f.id))
+        .map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType }));
+      try {
+        const res = await api(`api/notebooks/${encodeURIComponent(currentNbId)}/sources/drive`, {
+          method: "POST",
+          body: JSON.stringify({ files }),
+        });
+        selectedDriveIds.clear();
+        renderDriveList();
+        showToast(`成功导入 ${res.imported} 个 Drive 文件到笔记本`);
+        await selectNotebook(currentNbId);
+      } catch (e) {
+        showToast("导入 Drive 失败：" + e.message);
+      }
+    }
+
+    async function loadDrafts() {
+      try {
+        const res = await api("api/drafts");
+        drafts = res.drafts || [];
+        const sel = document.getElementById("draft-select");
+        sel.innerHTML = `<option value="">-- 选择已存草稿或新建 --</option>` +
+          drafts.map(d => `<option value="${esc(d.id)}" ${d.id === currentDraftId ? "selected" : ""}>${esc(d.title)}</option>`).join("");
+      } catch { /* ignore */ }
+    }
+
+    function newDraft() {
+      currentDraftId = "";
+      document.getElementById("draft-select").value = "";
+      document.getElementById("draft-title").value = "";
+      document.getElementById("draft-content").value = "";
+      document.getElementById("draft-hint").textContent = "新草稿（未保存）";
+    }
+
+    function selectDraft(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return newDraft();
+      currentDraftId = d.id;
+      document.getElementById("draft-title").value = d.title;
+      document.getElementById("draft-content").value = d.content;
+      document.getElementById("draft-hint").textContent = "已加载：" + (d.updated_at || "");
+    }
+
+    async function saveDraft() {
+      const title = document.getElementById("draft-title").value.trim() || "未命名草稿";
+      const content = document.getElementById("draft-content").value;
+      try {
+        const res = await api("api/drafts", {
+          method: "POST",
+          body: JSON.stringify({
+            id: currentDraftId || null,
+            title,
+            content,
+            notebook_id: currentNbId,
+          }),
+        });
+        currentDraftId = res.draft.id;
+        document.getElementById("draft-hint").textContent = "已保存：" + res.draft.updated_at;
+        await loadDrafts();
+        showToast("草稿已保存");
+      } catch (e) {
+        showToast("保存失败：" + e.message);
+      }
+    }
+
+    async function deleteCurrentDraft() {
+      if (!currentDraftId) return newDraft();
+      try {
+        await api(`api/drafts/${encodeURIComponent(currentDraftId)}`, { method: "DELETE" });
+        newDraft();
+        await loadDrafts();
+        showToast("草稿已删除");
+      } catch (e) {
+        showToast("删除失败：" + e.message);
+      }
+    }
+
+    async function pushDraftToNotebook() {
+      if (!currentNbId) return showToast("请先在左侧选择一个目标笔记本");
+      const title = document.getElementById("draft-title").value.trim() || "网页笔记";
+      const content = document.getElementById("draft-content").value.trim();
+      if (!content) return showToast("请先输入笔记内容");
+      try {
+        await api(`api/notebooks/${encodeURIComponent(currentNbId)}/sources/text`, {
+          method: "POST",
+          body: JSON.stringify({ title, content }),
+        });
+        await saveDraft();
+        showToast("已推送到 Google Notebook（手机 App 同步可见）");
+        await selectNotebook(currentNbId);
+      } catch (e) {
+        showToast("推送失败：" + e.message);
+      }
+    }
+
+    const qParams = new URLSearchParams(window.location.search);
+    if (qParams.get("auth_ok")) showToast("Google 账号授权成功！");
+    if (qParams.get("auth_error")) showToast("授权失败：" + qParams.get("auth_error"));
+
+    checkStatus();
+    loadDrafts();
+  </script>
+</body>
+</html>
