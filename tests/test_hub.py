@@ -8,7 +8,7 @@ from types import SimpleNamespace
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
 
-from google_hub import calendar_router, notebook_router, oauth  # noqa: E402
+from sw_google_one import calendar_router, notebook_router, oauth  # noqa: E402
 
 
 def _fake_request():

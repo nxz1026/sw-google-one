@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import calendar_router, notebook_router, oauth
 
-app = FastAPI(title="Google Hub")
+app = FastAPI(title="SW Google One")
 
 # Static assets
 app.mount("/static", StaticFiles(directory=str(oauth.STATIC_DIR / "calendar")), name="cal_static_root")
