@@ -54,7 +54,7 @@ def test_notebook_and_drive_endpoints(tmp_path, monkeypatch):
     def fake_google_request(method, url, *, params=None, json_body=None, user_project=False, timeout=20):
         calls.append((method, url, user_project, json_body))
         if url.endswith("/notebooks") and method == "GET":
-            return {"notebooks": [{"name": "notebooks/nb123", "title": "惠民项目分析"}]}
+            return {"notebooks": [{"name": "notebooks/nb123", "title": "示范项目分析"}]}
         if url.endswith("/notebooks") and method == "POST":
             return {"name": "notebooks/nb999", "title": json_body["title"]}
         if url.endswith("/sources:batchCreate"):
